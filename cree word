@@ -1,0 +1,74 @@
+import streamlit as str
+from docx import Document
+from docx.shared import Inches, Pt
+from io import BytesIO
+
+# Configuration de la page Streamlit
+str.set_page_config(page_title="Convertisseur Texte en Word", page_icon="📝")
+
+str.title("📝 Générateur Automatique de Document Word")
+str.write("Entrez votre texte ci-dessous pour le transformer instantanément en fichier Word (.docx).")
+
+# Formulaire pour saisir les informations du document
+with str.form("document_form"):
+    title = str.text_input("Titre du document", "Mon Super Document")
+    author = str.text_input("Auteur", "Jean Dupont")
+    
+    # Zone de texte principale
+    content = str.text_area(
+        "Contenu du texte (utilisez des sauts de ligne pour séparer vos paragraphes)", 
+        height=300,
+        placeholder="Écrivez ou collez votre texte ici..."
+    )
+    
+    submit_button = str.form_submit_button("Préparer le document Word")
+
+# Traitement du document après clic sur le bouton
+if submit_button:
+    if not content.strip():
+        str.error("Veuillez saisir du texte avant de générer le document.")
+    else:
+        # Création du document Word en mémoire
+        doc = Document()
+        
+        # Ajout et style du titre principal
+        title_p = doc.add_heading(level=0)
+        title_run = title_p.add_run(title)
+        title_run.font.name = 'Arial'
+        title_run.font.size = Pt(24)
+        title_run.bold = True
+        
+        # Ajout de l'auteur si renseigné
+        if author:
+            author_p = doc.add_paragraph()
+            author_run = author_p.add_run(f"Par : {author}")
+            author_run.font.name = 'Arial'
+            author_run.font.italic = True
+            author_run.font.size = Pt(11)
+            # Ajout d'un espace après l'auteur
+            author_p.paragraph_format.space_after = Pt(24)
+        
+        # Découpage du texte par saut de ligne pour créer de vrais paragraphes Word
+        paragraphs = content.split('\n')
+        for p_text in paragraphs:
+            if p_text.strip():  # On ignore les lignes complètement vides
+                p = doc.add_paragraph()
+                p_run = p.add_run(p_text.strip())
+                p_run.font.name = 'Calibri'
+                p_run.font.size = Pt(12)
+                p.paragraph_format.space_after = Pt(12) # Espace entre paragraphes
+                p.paragraph_format.line_spacing = 1.15   # Interligne standard
+        
+        # Sauvegarde du document dans un flux binaire (sans écrire sur le disque dur)
+        bio = BytesIO()
+        doc.save(bio)
+        bio.seek(0)
+        
+        # Affichage du bouton de téléchargement vert
+        str.success("✨ Votre document Word est prêt !")
+        str.download_button(
+            label="📥 Télécharger le fichier Word (.docx)",
+            data=bio,
+            file_name=f"{title.lower().replace(' ', '_')}.docx",
+            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        )
